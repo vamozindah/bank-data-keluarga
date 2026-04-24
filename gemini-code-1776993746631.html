@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank Data Keluarga Sehat - Integrasi Layanan Primer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .navbar-brand { font-weight: 600; }
+        .card { border: none; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .dashboard-stat { font-size: 2rem; font-weight: 700; color: #198754; }
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+        .badge-kriteria { font-size: 0.8rem; margin-right: 5px; }
+        .kunjungan-alert { border-left: 4px solid #dc3545; background-color: #fff8f8; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="#" onclick="showView('dashboard')">
+                <i class="bi bi-heart-pulse-fill me-2"></i>Bank Data Keluarga Sehat
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" onclick="showView('dashboard')">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showView('data-kk')">Data KK</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <div id="dashboard" class="view-section active">
+            <h3 class="mb-4">Dashboard Intervensi Keluarga</h3>
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card text-center p-4">
+                        <h5 class="text-muted">Total Kepala Keluarga</h5>
+                        <div class="dashboard-stat" id="stat-kk">0</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-center p-4 kunjungan-alert">
+                        <h5 class="text-danger"><i class="bi bi-exclamation-triangle-fill"></i> Perlu Kunjungan</h5>
+                        <div class="dashboard-stat text-danger" id="stat-alert">0</div>
+                        <small class="text-muted">Risiko PTM, Imunisasi telat, Ibu Hamil</small>
+                    </div>
+                </div>
+            </div>
+            
+            <h4 class="mt-4 mb-3">Prioritas Tindakan Puskesmas</h4>
+            <div class="card p-3">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Keluarga (KK)</th>
+                            <th>Anggota Keluarga</th>
+                            <th>Kategori</th>
+                            <th>Rekomendasi Intervensi</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alert-table-body">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="data-kk" class="view-section">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3>Database Kartu Keluarga</h3>
+                <button class="btn btn-success" onclick="tambahKK()"><i class="bi bi-plus-lg"></i> Tambah KK Baru</button>
+            </div>
+            <div class="row" id="kk-list-container">
+                </div>
+        </div>
+
+        <div id="detail-kk" class="view-section">
+            <button class="btn btn-outline-secondary mb-3" onclick="showView('data-kk')"><i class="bi bi-arrow-left"></i> Kembali</button>
+            <div class="card p-4 bg-light mb-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 id="detail-nama-kk" class="mb-1">Keluarga Bpk. -</h4>
+                        <p id="detail-no-kk" class="text-muted mb-0">No. KK: - | Alamat: -</p>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="tambahAnggota()"><i class="bi bi-person-plus"></i> Tambah Anggota</button>
+                </div>
+            </div>
+
+            <h5 class="mb-3">Rekam Jejak Kesehatan Keluarga</h5>
+            <div class="row" id="anggota-list-container">
+                </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Inisialisasi Data Dummy jika kosong
+        let dbKeluarga = JSON.parse(localStorage.getItem('dbKeluargaSehat')) || [];
+        
+        if (dbKeluarga.length === 0) {
+            dbKeluarga = [
+                {
+                    id: 1, noKK: "3300112233445566", namaKK: "Budi Santoso", alamat: "Desa A, RT 01/RW 02",
+                    anggota: [
+                        { id: 101, nama: "Budi Santoso", umur: 62, kategori: "Lansia", status: "Beresiko PTM (Hipertensi)", alert: true },
+                        { id: 102, nama: "Siti Aminah", umur: 30, kategori: "Ibu Hamil", status: "Trimester 3 - Perlu Pemantauan", alert: true },
+                        { id: 103, nama: "Andi", umur: 1, kategori: "Bayi", status: "Belum Imunisasi Campak", alert: true }
+                    ]
+                },
+                {
+                    id: 2, noKK: "3300112233447788", namaKK: "Joko Widodo", alamat: "Desa B, RT 03/RW 01",
+                    anggota: [
+                        { id: 201, nama: "Joko Widodo", umur: 35, kategori: "Usia Produktif", status: "Sehat - Skrining Normal", alert: false },
+                        { id: 202, nama: "Rina", umur: 32, kategori: "Usia Produktif", status: "Sehat - Skrining Normal", alert: false },
+                        { id: 203, nama: "Dina", umur: 4, kategori: "Balita", status: "Gizi Baik - Imunisasi Lengkap", alert: false }
+                    ]
+                }
+            ];
+            saveData();
+        }
+
+        let currentKKId = null;
+
+        // Fungsi Navigasi View
+        function showView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            
+            if (viewId === 'dashboard') renderDashboard();
+            if (viewId === 'data-kk') renderDataKK();
+        }
+
+        function saveData() {
+            localStorage.setItem('dbKeluargaSehat', JSON.stringify(dbKeluarga));
+        }
+
+        // Render Dashboard
+        function renderDashboard() {
+            document.getElementById('stat-kk').innerText = dbKeluarga.length;
+            
+            let totalAlerts = 0;
+            let alertHtml = '';
+
+            dbKeluarga.forEach(kk => {
+                kk.anggota.forEach(ang => {
+                    if (ang.alert) {
+                        totalAlerts++;
+                        alertHtml += `
+                            <tr>
+                                <td><strong>${kk.namaKK}</strong><br><small class="text-muted">${kk.alamat}</small></td>
+                                <td>${ang.nama} (${ang.umur} th)</td>
+                                <td><span class="badge bg-warning text-dark">${ang.kategori}</span></td>
+                                <td class="text-danger fw-bold">${ang.status}</td>
+                                <td><button class="btn btn-sm btn-outline-success" onclick="lihatDetailKK(${kk.id})">Lihat Profil</button></td>
+                            </tr>
+                        `;
+                    }
+                });
+            });
+
+            document.getElementById('stat-alert').innerText = totalAlerts;
+            document.getElementById('alert-table-body').innerHTML = alertHtml || '<tr><td colspan="5" class="text-center">Tidak ada target intervensi prioritas saat ini.</td></tr>';
+        }
+
+        // Render Daftar KK
+        function renderDataKK() {
+            let html = '';
+            dbKeluarga.forEach(kk => {
+                let jmlAnggota = kk.anggota.length;
+                let adaAlert = kk.anggota.some(a => a.alert);
+                let borderClass = adaAlert ? 'border-danger' : 'border-success';
+                
+                html += `
+                    <div class="col-md-6 mb-3">
+                        <div class="card ${borderClass} h-100">
+                            <div class="card-body">
+                                <h5 class="card-title">Keluarga ${kk.namaKK}</h5>
+                                <h6 class="card-subtitle mb-2 text-muted">${kk.noKK}</h6>
+                                <p class="card-text"><i class="bi bi-geo-alt"></i> ${kk.alamat}</p>
+                                <hr>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge bg-secondary">${jmlAnggota} Anggota</span>
+                                    ${adaAlert ? '<span class="badge bg-danger"><i class="bi bi-exclamation-circle"></i> Perlu Perhatian</span>' : '<span class="badge bg-success">Terpantau Sehat</span>'}
+                                    <button class="btn btn-sm btn-primary" onclick="lihatDetailKK(${kk.id})">Buka Berkas Digital</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('kk-list-container').innerHTML = html;
+        }
+
+        // Render Detail KK (Satu Tampilan)
+        function lihatDetailKK(id) {
+            currentKKId = id;
+            const kk = dbKeluarga.find(k => k.id === id);
+            
+            document.getElementById('detail-nama-kk').innerText = `Keluarga Bpk/Ibu ${kk.namaKK}`;
+            document.getElementById('detail-no-kk').innerText = `No. KK: ${kk.noKK} | Alamat: ${kk.alamat}`;
+
+            let anggotaHtml = '';
+            kk.anggota.forEach(ang => {
+                let badgeColor = 'bg-primary';
+                if(ang.kategori === 'Lansia' || ang.kategori === 'PTM') badgeColor = 'bg-danger';
+                if(ang.kategori === 'Ibu Hamil') badgeColor = 'bg-info text-dark';
+                if(ang.kategori === 'Bayi' || ang.kategori === 'Balita') badgeColor = 'bg-warning text-dark';
+
+                let statusClass = ang.alert ? 'text-danger fw-bold' : 'text-success';
+                let iconStatus = ang.alert ? '<i class="bi bi-exclamation-triangle-fill text-danger"></i>' : '<i class="bi bi-check-circle-fill text-success"></i>';
+
+                anggotaHtml += `
+                    <div class="col-md-6 mb-3">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <h5 class="card-title">${ang.nama}</h5>
+                                    <span class="badge ${badgeColor}">${ang.kategori}</span>
+                                </div>
+                                <h6 class="text-muted">${ang.umur} Tahun</h6>
+                                <div class="mt-3 p-2 border rounded bg-light">
+                                    <small class="text-muted d-block mb-1">Status Kesehatan / Intervensi:</small>
+                                    <span class="${statusClass}">${iconStatus} ${ang.status}</span>
+                                </div>
+                                <button class="btn btn-sm btn-outline-secondary mt-3 w-100" onclick="updateStatus(${kk.id}, ${ang.id})">Update Status Kesehatan</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('anggota-list-container').innerHTML = anggotaHtml;
+            showView('detail-kk');
+        }
+
+        // Dummy function tambah KK
+        function tambahKK() {
+            let nama = prompt("Masukkan Nama Kepala Keluarga:");
+            if(nama) {
+                dbKeluarga.push({ id: Date.now(), noKK: "3300" + Math.floor(Math.random()*10000000), namaKK: nama, alamat: "Kecamatan Tlogomulyo", anggota: [] });
+                saveData(); renderDataKK();
+            }
+        }
+
+        // Dummy function tambah Anggota
+        function tambahAnggota() {
+            let nama = prompt("Masukkan Nama Anggota Keluarga:");
+            let kategori = prompt("Kategori (Balita/Usia Produktif/Lansia/Ibu Hamil):", "Usia Produktif");
+            if(nama && currentKKId) {
+                let kk = dbKeluarga.find(k => k.id === currentKKId);
+                kk.anggota.push({ id: Date.now(), nama: nama, umur: 0, kategori: kategori, status: "Belum diskrining", alert: true });
+                saveData(); lihatDetailKK(currentKKId);
+            }
+        }
+
+        // Dummy function update status
+        function updateStatus(kkId, angId) {
+            let statusBaru = prompt("Masukkan Update Status (misal: Sudah Imunisasi, Tensi Normal):");
+            if(statusBaru) {
+                let kk = dbKeluarga.find(k => k.id === kkId);
+                let ang = kk.anggota.find(a => a.id === angId);
+                ang.status = statusBaru;
+                ang.alert = confirm("Apakah status ini memerlukan peringatan/intervensi lanjutan? (OK = Ya, Cancel = Tidak)");
+                saveData(); lihatDetailKK(kkId);
+            }
+        }
+
+        // Run on load
+        renderDashboard();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
